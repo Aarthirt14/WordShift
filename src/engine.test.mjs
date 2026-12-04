@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {challenge,shortest,valid,checkMove} from './engine.mjs';
+test('legal moves only',()=>{assert.equal(checkMove('cold','mold'),null);for(const w of ['cwld','warm','colder','cold','1234'])assert.ok(checkMove('cold',w));});
+test('reject illegal path and cycles',()=>{const c={start:'cold',target:'warm'};assert.ok(valid(['cold','cord','card','ward','warm'],c));assert.ok(!valid(['cold','cwld','warm'],c));assert.ok(!valid(['cold','cord','cold','cord','card','ward','warm'],c));});
+test('daily generation',()=>{for(let i=1;i<=31;i++)for(let n=3;n<=6;n++){const d='2026-12-'+String(i).padStart(2,'0'),c=challenge(d,n);assert.deepEqual(c,challenge(d,n));const p=shortest(c.start,c.target);assert.equal(p.length-1,c.par);assert.ok(valid(p,c));}});
