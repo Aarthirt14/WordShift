@@ -14,4 +14,12 @@ app.post('/internal/menu/create',wrap(async(req,res)=>{const p=await publish();r
 app.post('/internal/menu/enable',wrap(async(req,res)=>{await redis.set('auto:'+scope(),'yes');res.json({showToast:'Daily WordShift posts enabled (UTC midnight).'});}));
 app.post('/internal/menu/disable',wrap(async(req,res)=>{await redis.del('auto:'+scope());res.json({showToast:'Daily WordShift posts disabled.'});}));
 app.post('/internal/cron/daily',wrap(async(req,res)=>{if(await redis.get('auto:'+scope())==='yes')await publish();res.json({ok:true});}));
+
+const rewardBadges=['Comet','Moon','Star','Aurora','Crystal','Nova','Galaxy'];
+const rewardKey=()=> 'reward:v1:'+context.userId;
+async function rewardState(){const entries=await redis.hGetAll(rewardKey());const items=Object.entries(entries||{}).sort(([a],[b])=>b.localeCompare(a)).map(([date,badge])=>({date,badge}));return {claimed:items.some(x=>x.date===day()),items};}
+app.get('/api/rewards',wrap(async(req,res)=>{if(!context.userId)return res.status(401).json({error:'Sign in to collect rewards.'});res.json(await rewardState());}));
+app.post('/api/rewards/claim',wrap(async(req,res)=>{if(!context.userId)return res.status(401).json({error:'Sign in to collect rewards.'});const d=day();const badge=rewardBadges[Math.floor(Date.now()/86400000)%rewardBadges.length];await redis.hSetNX(rewardKey(),d,badge);res.json(await rewardState());}));
+app.post('/api/community/join',wrap(async(req,res)=>{if(!context.userId)return res.status(401).json({error:'Sign in to join.'});try{await reddit.subscribeToCurrentSubreddit();res.json({ok:true});}catch(e){console.error('Subscribe failed',e);res.status(403).json({error:'In-app joining is not available or was declined.'});}}));
+
 createServer(app).listen(getServerPort());
