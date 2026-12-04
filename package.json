@@ -1,0 +1,26 @@
+{
+  "name": "wordshift",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "npm run build:client && npm run build:server",
+    "build:client": "esbuild src/client.mjs --bundle --format=esm --platform=browser --outfile=public/game.js",
+    "build:server": "esbuild src/server.mjs --bundle --format=cjs --platform=node --outfile=dist/server/index.js",
+    "watch": "concurrently -k \"npm run build:client -- --watch=forever\" \"npm run build:server -- --watch=forever\"",
+    "playtest": "devvit playtest",
+    "test": "node --test src/engine.test.mjs"
+  },
+  "dependencies": {
+    "@devvit/web": "0.15.6",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "devvit": "0.15.6",
+    "esbuild": "0.28.2",
+    "concurrently": "^10.1.0"
+  }
+}
