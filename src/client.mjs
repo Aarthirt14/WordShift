@@ -7,3 +7,15 @@ $('form').onsubmit=async e=>{e.preventDefault();if(!active||busy)return;const w=
 $('hint').onclick=()=>{if(!ranked&&active){const p=shortest(path.at(-1),c.target,path.slice(0,-1));say(p&&p[1]?'Try '+p[1].toUpperCase():'No unused route found. Undo a move.');}};$('undo').onclick=()=>{if(!ranked&&active&&path.length>1){path.pop();render();}};$('share').onclick=async()=>{if(!result)return say('Finish a ladder first.');try{await navigator.clipboard.writeText(result);say('Copied!');}catch{say('Copy the result below manually.');}};
 async function leaders(){try{const selected=n();const {rows}=await api('/api/leaderboard?n='+selected);if(n()!==selected)return;$('leaders').replaceChildren(...rows.map(r=>{const l=document.createElement('li');l.textContent=r.member+' — '+Math.floor(r.score/4000000)+' moves · '+Math.round(r.score%4000000/1000)+'s';return l;}));}catch{$('leaders').textContent='Leaderboard unavailable.';}}
 $('daily').onclick=()=>begin(true);$('practice').onclick=()=>begin(false);$('level').onchange=()=>{if(!busy)begin(false);};begin(false);
+
+
+const rewardEl=id=>document.getElementById(id);
+const rewardDialog=rewardEl('rewardDialog');
+let rewardBusy=false;
+async function rewardRequest(path,post=false){const r=await fetch(path,post?{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}:{});const j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j;}
+function rewardDisplay(data){rewardEl('rewardInventory').textContent='Your collection: '+data.items.length+' badges'+(data.items.length?' · '+data.items.map(x=>x.badge).join(', '):'');rewardEl('rewardClaim').disabled=data.claimed;rewardEl('rewardClaim').textContent=data.claimed?'Today’s reward collected':'Claim free reward';}
+async function rewardOpen(){if(rewardDialog.open)return;rewardEl('rewardStatus').textContent='Loading…';rewardEl('rewardClaim').disabled=true;rewardDialog.showModal();try{rewardDisplay(await rewardRequest('/api/rewards'));rewardEl('rewardStatus').textContent='';}catch(e){rewardEl('rewardStatus').textContent=e.message;}}
+rewardEl('rewardOpen').onclick=rewardOpen;
+rewardEl('rewardClose').onclick=()=>rewardDialog.close();
+rewardEl('rewardClaim').onclick=async()=>{if(rewardBusy)return;rewardBusy=true;rewardEl('rewardClaim').disabled=true;try{const data=await rewardRequest('/api/rewards/claim',true);rewardDisplay(data);rewardEl('rewardStatus').textContent='Reward collected!';}catch(e){rewardEl('rewardStatus').textContent=e.message;rewardEl('rewardClaim').disabled=false;}finally{rewardBusy=false;}};
+rewardEl('rewardJoin').onclick=async()=>{const btn=rewardEl('rewardJoin');btn.disabled=true;try{await rewardRequest('/api/community/join',true);rewardEl('rewardStatus').textContent='Community joined!';btn.textContent='Joined';}catch(e){rewardEl('rewardStatus').textContent=e.message+' You can also use Reddit’s normal Join button.';btn.disabled=false;}};
